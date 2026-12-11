@@ -97,30 +97,51 @@ python -m uvicorn app.main:app --reload     # open http://127.0.0.1:8000
 
 ## 3. Free demo online (for the committee to explore)
 
-This uses **Render's free plan**, signing in with GitHub. HTTPS is included.
-The free plan has no permanent disk, so the site runs in **demo mode**: it rebuilds the sample data every time it starts, and shows a yellow "Demo site" banner.
-Anything typed in is cleared when the site sleeps (after 15 minutes with no visitors) or restarts. **Don't enter real member details on the demo.**
+### Option A: PythonAnywhere (free, no card, data is kept)
+The site is at `https://YOURNAME.pythonanywhere.com`, with HTTPS included. It runs in **demo mode**: sample data, a yellow "Demo site" banner, and password changes turned off.
+The free plan keeps the site running for 1 month at a time. Click **"Run until 1 month from today"** on the Web tab to extend it. PythonAnywhere emails you before it expires.
 
-1. **Put the code on GitHub.** Go to github.com → **New repository** → name `sadaqah-circle` → choose **Private** → *Create repository*.
-   On the next page click **uploading an existing file**. Drag in everything from a **freshly unzipped** `sadaqah` folder
-   (not the folder you've been running, which has `venv`, `data` and `.env`). Then click **Commit changes**.
-2. **Create the Render account.** Go to <https://render.com> → *Get Started* → **Sign in with GitHub**. No card is needed for the free plan.
-3. **Create the site.** In Render, click **New → Blueprint**, then connect GitHub. Give Render access to `sadaqah-circle` only, and pick the repo.
-   Render reads `render.yaml` and asks for **DEMO_LOGIN_PASSWORD**: type a password for the committee (8+ characters). Click **Deploy Blueprint**.
-4. Wait for the first build (3–5 minutes) until the status says **Live**. Your address looks like `https://sadaqah-circle.onrender.com`.
-5. **Share with the committee:**
-   - the link
-   - the committee login, `committee@demo.lk` plus your password
-   - the member view: `077 000 0001` / `member123`
+Replace `YOURNAME` with your PythonAnywhere username and `GITHUBUSER` with your GitHub username in the steps below.
 
-If **New → Blueprint** asks for a card, use **New → Web Service** instead and fill in:
-- Build command: `pip install -r requirements.txt`
-- Start command: `uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*"`
-- Instance type: **Free**
-- Environment variables: `PYTHON_VERSION=3.12.8`, `DEMO_MODE=1`, `DEMO_LOGIN_PASSWORD=<your password>`, `HTTPS_ONLY=1`, and `SECRET_KEY` (click *Generate*)
+1. **Sign up.** Go to <https://www.pythonanywhere.com> → *Pricing & signup* → **Create a Beginner account**. Confirm your email.
+2. **Get the code.** The repository needs to be **public** for a plain clone.
+   On GitHub: *Settings → General → Danger Zone → Change visibility → Public*. The code has no passwords in it.
+   In PythonAnywhere, open **Consoles → Bash** and run:
+   ```
+   git clone https://github.com/GITHUBUSER/sadaqah-circle.git sadaqah
+   cd sadaqah
+   mkvirtualenv sadaqah-venv --python=python3.12
+   pip install -r requirements.txt
+   python manage.py host-demo
+   ```
+   - `host-demo` asks for the committee password, creates the secret key and loads the sample data.
+   - If `python3.12` is not found, use `python3.11` and choose 3.11 in step 3 as well.
+3. **Create the web app.** Go to the **Web** tab → **Add a new web app** → *Next* → **Manual configuration** (not FastAPI or Flask) → **Python 3.12** → *Next*.
+4. **Fill in the Web tab:**
+   - **Source code** and **Working directory:** `/home/YOURNAME/sadaqah`
+   - **Virtualenv:** `/home/YOURNAME/.virtualenvs/sadaqah-venv`
+   - **WSGI configuration file:** click the link, delete everything, paste this, and click **Save**:
+     ```python
+     import sys
+     path = "/home/YOURNAME/sadaqah"
+     if path not in sys.path:
+         sys.path.insert(0, path)
+     from app.wsgi import application
+     ```
+   - **Static files:** URL `/static/`, Directory `/home/YOURNAME/sadaqah/app/static`
+   - **Force HTTPS:** Enabled
+5. Click the green **Reload** button at the top, then open `https://YOURNAME.pythonanywhere.com`.
 
-After a quiet spell, the first visit takes about a minute while the site wakes up. That's normal on the free plan.
-To update the site later, upload the changed files to GitHub again (*Add file → Upload files*). Render redeploys by itself.
+If anything goes wrong, open the **Error log** link on the Web tab; the last lines say why.
+
+**Update the site later:** upload the changed files to GitHub, then in the Bash console run
+`cd ~/sadaqah && git pull && workon sadaqah-venv && pip install -r requirements.txt`, then press **Reload**.
+
+**Start the demo again from fresh sample data:** run `rm -rf ~/sadaqah/data` and press **Reload**.
+
+### Option B: Render (free, but asks for a card)
+`render.yaml` is included. Choose *New → Blueprint* and enter a committee password when asked.
+Render's free disk is wiped whenever the site sleeps, so the sample data is rebuilt each time.
 
 ## 4. Put it online for real use
 

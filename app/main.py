@@ -123,7 +123,10 @@ async def login(request: Request):
     f = await request.form()
     ident = str(f.get("login", "")).strip()
     pw = str(f.get("password", ""))
-    key = f"{request.client.host if request.client else '-'}|{ident.lower()}"
+    ip = request.client.host if request.client else "-"
+    if config.TRUST_PROXY:
+        ip = request.headers.get("x-real-ip") or request.headers.get("x-forwarded-for", ip).split(",")[0].strip()
+    key = f"{ip}|{ident.lower()}"
     if too_many_attempts(key):
         raise HTTPException(429, "Too many wrong attempts. Please wait 15 minutes and try again, "
                                  "or ask a committee member to reset your password.")

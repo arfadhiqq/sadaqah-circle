@@ -4,6 +4,7 @@
   python manage.py demo         adds sample members and payments so you can try every screen
   python manage.py reset-owner  sets a new password for an owner account (if you are locked out)
   python manage.py backup       copies the database into the backups folder
+  python manage.py host-demo    writes .env for a free online demo (PythonAnywhere) and loads sample data
 """
 import getpass
 import secrets
@@ -119,7 +120,42 @@ def backup(_args):
     print(f"Backup saved to {target}  (copy it to Google Drive or a USB stick)")
 
 
-COMMANDS = {"setup": setup, "demo": demo, "reset-owner": reset_owner, "backup": backup}
+def host_demo(_args):
+    """For a free online demo: secret key, demo mode, HTTPS and the shared committee password."""
+    from app.core import password_problem
+
+    print("\nChoose the password the committee will use to sign in (they all share it).")
+    while True:
+        pw = input("Committee password (8+ characters, shown as you type): ").strip()
+        problem = password_problem(pw)
+        if not problem:
+            break
+        print("  " + problem)
+    email = input("Committee sign-in email [committee@demo.lk]: ").strip().lower() or "committee@demo.lk"
+    ENV.write_text("\n".join([
+        "SECRET_KEY=" + secrets.token_hex(32),
+        "TIMEZONE=Asia/Colombo",
+        "HTTPS_ONLY=1",
+        "TRUST_PROXY=1",
+        "DEMO_MODE=1",
+        "DEMO_LOGIN_EMAIL=" + email,
+        "DEMO_LOGIN_PASSWORD=" + pw,
+        "WHATSAPP_MODE=off",
+        "EMAIL_MODE=off",
+        "",
+    ]), encoding="utf-8")
+    import os
+    os.environ.update(DEMO_MODE="1", DEMO_LOGIN_EMAIL=email, DEMO_LOGIN_PASSWORD=pw)
+    from app import demo as demo_mod
+    from app import config
+
+    config.DEMO_MODE, config.DEMO_LOGIN_EMAIL, config.DEMO_LOGIN_PASSWORD = True, email, pw
+    demo_mod.ensure_demo()
+    print(f"\nDone. .env written and sample data loaded.\nCommittee login: {email} / {pw}\n"
+          "Now finish the Web tab steps and press Reload.")
+
+
+COMMANDS = {"setup": setup, "demo": demo, "reset-owner": reset_owner, "backup": backup, "host-demo": host_demo}
 
 if __name__ == "__main__":
     sys.path.insert(0, str(BASE))
@@ -127,6 +163,6 @@ if __name__ == "__main__":
     if cmd not in COMMANDS:
         print(__doc__)
         sys.exit(1)
-    if cmd != "setup":
+    if cmd not in ("setup", "host-demo"):
         ensure_env()
     COMMANDS[cmd](sys.argv[2:])

@@ -23,6 +23,7 @@ if not SECRET_KEY or SECRET_KEY.startswith("change-me"):
 
 DB_PATH = Path(os.environ.get("DB_PATH", BASE_DIR / "data" / "sadaqah.db"))
 HTTPS_ONLY = os.environ.get("HTTPS_ONLY", "0") == "1"
+TRUST_PROXY = os.environ.get("TRUST_PROXY", "0") == "1"  # behind PythonAnywhere / Render proxy
 SESSION_HOURS = int(os.environ.get("SESSION_HOURS", "12"))
 TZ = ZoneInfo(os.environ.get("TIMEZONE", "Asia/Colombo"))
 MAX_STAFF = 9  # requirement: fewer than 10 administrators
