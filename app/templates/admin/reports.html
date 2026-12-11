@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block body %}
+<div class="page-head noprint">
+  <div><h1>Reports</h1><p class="muted">Monthly statement for the committee, ready to print or save as PDF.</p></div>
+  <div class="row"><form method="get">{{ ui.month_select(months, m) }}</form>
+    <button class="btn" type="button" data-print>{{ ui.icon('print') }} Print statement</button></div>
+</div>
+
+<article class="card statement">
+  <header class="st-head">
+    <p class="bismillah sm" lang="ar" dir="rtl">بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</p>
+    <h2>{{ s.org_name }} — statement for {{ m|mlabel }}</h2>
+    <p class="muted">{{ s.project_name }} · prepared {{ today|nicedate }} ({{ today_hijri }}) by {{ user.name }}</p>
+  </header>
+
+  <table class="table ledger">
+    <tbody>
+      <tr><th scope="row">Opening balance (1 {{ m|mlabel }})</th><td class="r num">{{ opening|money }}</td></tr>
+      {% for r in inc_kind %}
+      <tr class="sub"><td>{{ 'Monthly pledges' if r.kind == 'monthly' else 'One-time gifts' }} · {{ METHODS.get(r.method, r.method) }} ({{ r.n }})</td><td class="r num">{{ r.total|money }}</td></tr>
+      {% endfor %}
+      <tr><th scope="row">Total income</th><td class="r num pos">+ {{ inc|money }}</td></tr>
+      {% for r in exp_cat %}
+      <tr class="sub"><td>{{ r.category }} ({{ r.n }})</td><td class="r num">{{ r.total|money }}</td></tr>
+      {% endfor %}
+      <tr><th scope="row">Total expenses</th><td class="r num neg">− {{ exp|money }}</td></tr>
+      <tr class="total"><th scope="row">Closing balance</th><td class="r num">{{ (opening + inc - exp)|money }}</td></tr>
+    </tbody>
+  </table>
+
+  <div class="grid3 st-kpis">
+    <div class="tile mint"><span>Pledges received</span><b>{{ ms.done }} / {{ ms.members }}</b><small>{{ ms.received|money }} of {{ ms.expected|money }}</small></div>
+    <div class="tile"><span>Building fund progress</span><b>{{ t.pct }}%</b><small>{{ t.total|money0 }} of {{ t.target|money0 }}</small></div>
+    <div class="tile cream"><span>Voided entries this month</span><b>{{ voided }}</b><small>kept in the records</small></div>
+  </div>
+
+  {% if expenses %}
+  <h3>Expenses in detail</h3>
+  <table class="table compact">
+    <thead><tr><th>Date</th><th>Description</th><th>Paid to</th><th class="r">Amount</th></tr></thead>
+    <tbody>{% for e in expenses %}<tr><td>{{ e.spent_on|nicedate }}</td><td>{{ e.title }}<small>{{ e.category }}{% if e.reference %} · Ref {{ e.reference }}{% endif %}</small></td><td>{{ e.paid_to or '—' }}</td><td class="r num">{{ e.amount|money }}</td></tr>{% endfor %}</tbody>
+  </table>
+  {% endif %}
+
+  <h3>{{ year }} month by month</h3>
+  <table class="table compact">
+    <thead><tr><th>Month</th><th class="r">Income</th><th class="r">Expense</th><th class="r">Net</th></tr></thead>
+    <tbody>
+    {% for k, i, e in by_month %}
+    <tr class="{{ 'hl' if k == m }}"><td><a href="?month={{ k }}">{{ k|mlabel }}</a></td><td class="r num">{{ i|money }}</td><td class="r num">{{ e|money }}</td><td class="r num {{ 'neg' if i < e }}">{{ (i - e)|money }}</td></tr>
+    {% endfor %}
+    <tr class="total"><td>Total</td><td class="r num">{{ by_month|sum(attribute=1)|money }}</td><td class="r num">{{ by_month|sum(attribute=2)|money }}</td><td class="r num">{{ (by_month|sum(attribute=1) - by_month|sum(attribute=2))|money }}</td></tr>
+    </tbody>
+  </table>
+
+  <footer class="signs">
+    <div>Prepared by<span></span></div><div>Checked by (Treasurer)<span></span></div><div>Approved by (Trustee)<span></span></div>
+  </footer>
+</article>
+
+<section class="card noprint">
+  <h2>Download records</h2>
+  <p class="muted">Spreadsheet files (CSV) that open in Excel or Google Sheets. Keep a copy each month as a backup.</p>
+  <div class="row">
+    <a class="btn soft" href="/admin/export/donations.csv">{{ ui.icon('down') }} All income</a>
+    <a class="btn soft" href="/admin/export/expenses.csv">{{ ui.icon('down') }} All expenses</a>
+    <a class="btn soft" href="/admin/export/members.csv">{{ ui.icon('down') }} Members</a>
+  </div>
+</section>
+{% endblock %}

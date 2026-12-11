@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}{{ m.name }}{% endblock %}
+{% block body %}
+<div class="page-head">
+  <div><a class="back" href="/admin/members">{{ ui.icon('left') }} Members</a>
+    <div class="who big">{{ ui.avatar(m.name) }}<span><h1>{{ m.name }}</h1><small>{{ m.code }}{% if not m.active %} · <b>Inactive</b>{% endif %}{% if m.area %} · {{ m.area }}{% endif %}</small></span></div></div>
+  <div class="row">
+    <a class="btn" href="/admin/collection?month={{ today.strftime('%Y-%m') }}&q={{ m.code }}">{{ ui.icon('coins') }} Record payment</a>
+    <a class="btn soft" href="/admin/members/{{ m.id }}/edit">{{ ui.icon('edit') }} Edit</a>
+  </div>
+</div>
+
+{% if new_login %}
+<section class="card notice">
+  <h2>{{ ui.icon('key') }} Sign-in details for {{ m.name }}</h2>
+  <p>Temporary password: <code class="big-code">{{ new_login.password }}</code> — shown only once. Share it privately; {{ m.name.split()[0] }} will choose their own password at first sign-in.</p>
+  <div class="row">
+    {% if wa_login %}<a class="btn wa" href="{{ wa_login }}" target="_blank" rel="noopener">{{ ui.icon('chat') }} Send on WhatsApp</a>{% endif %}
+    <button class="btn soft" type="button" data-copy="{{ login_msg }}">{{ ui.icon('copy') }} Copy message</button>
+  </div>
+</section>
+{% endif %}
+
+<div class="grid2">
+  <section class="card">
+    <h2>Details</h2>
+    <dl class="details">
+      <dt>Phone</dt><dd>{% if m.phone %}<a href="tel:+{{ m.phone }}">{{ m.phone|phone }}</a>{% else %}—{% endif %}</dd>
+      <dt>Email</dt><dd>{{ m.email or '—' }}</dd>
+      <dt>Address</dt><dd>{{ m.address or '—' }}</dd>
+      <dt>Monthly pledge</dt><dd>{{ m.pledge|money if m.pledge else 'Paused' }}</dd>
+      <dt>Pledges from</dt><dd>{{ m.joined_on|nicedate }}</dd>
+      <dt>Reminders</dt><dd>{{ 'WhatsApp' if m.wa_optin }}{{ ' and ' if m.wa_optin and m.email_optin }}{{ 'Email' if m.email_optin }}{{ 'None' if not m.wa_optin and not m.email_optin }}</dd>
+      <dt>Last sign-in</dt><dd>{{ m.last_login|local if m.last_login else 'Never' }}</dd>
+      {% if m.notes %}<dt>Note</dt><dd>{{ m.notes }}</dd>{% endif %}
+    </dl>
+    {% if lv >= 2 %}
+    <form method="post" action="/admin/members/{{ m.id }}/reset-password" data-confirm="Create a new temporary password for {{ m.name }}? Their old password stops working.">
+      {{ ui.hidden(csrf) }}<button class="btn soft sm">{{ ui.icon('key') }} Reset password</button></form>
+    {% endif %}
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>{{ year }}</h2>
+      <span class="row tight"><a class="iconbtn" href="?year={{ year - 1 }}" aria-label="Previous year">{{ ui.icon('left') }}</a><a class="iconbtn" href="?year={{ year + 1 }}" aria-label="Next year">{{ ui.icon('right') }}</a></span></div>
+    <ol class="yeargrid">
+      {% for k, st, amt in grid %}<li class="{{ st }}" title="{{ k|mlabel }}: {{ amt|money }}"><span>{{ k|mshort }}</span><small>{{ amt|money0 if amt else '' }}</small></li>{% endfor %}
+    </ol>
+    <span class="legend"><i class="lg done"></i>Received <i class="lg part"></i>Part <i class="lg open"></i>Not yet</span>
+    <p class="big green">{{ lifetime|money }}</p><p class="muted">given in total, all years</p>
+  </section>
+</div>
+
+<section class="card flush">
+  <h2 class="pad">Contributions</h2>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Date</th><th>For</th><th>Method</th><th class="r">Amount</th><th class="r"><span class="sr">Receipt</span></th></tr></thead>
+    <tbody>
+    {% for d in hist %}
+    <tr class="{{ 'voided' if d.voided }}">
+      <td data-label="Date">{{ d.paid_on|nicedate }}<small>{{ d.receipt_no }}{% if d.by_name %} · by {{ d.by_name }}{% endif %}</small></td>
+      <td data-label="For">{{ d.for_month|mlabel if d.kind == 'monthly' else 'One-time gift' }}{% if d.voided %} <span class="pill due">Void: {{ d.void_reason }}</span>{% endif %}</td>
+      <td data-label="Method">{{ METHODS.get(d.method, d.method) }}</td>
+      <td data-label="Amount" class="r num">{{ d.amount|money }}</td>
+      <td class="r"><a class="iconbtn" href="/receipts/{{ d.id }}" aria-label="Receipt">{{ ui.icon('receipt') }}</a></td>
+    </tr>
+    {% else %}<tr><td colspan="5" class="empty">Nothing recorded yet.</td></tr>{% endfor %}
+    </tbody></table></div>
+</section>
+
+{% if msgs %}
+<section class="card">
+  <h2>Recent reminders</h2>
+  <ul class="feed">{% for g in msgs %}<li><span class="grow">{{ {'whatsapp_link':'WhatsApp (by hand)','whatsapp_api':'WhatsApp (automatic)','email':'Email'}[g.channel] }} · {{ g.for_month|mlabel }}<small>{{ g.created_at|local }}</small></span><span class="pill">{{ g.status }}</span></li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block body %}
+<section class="card narrow center">
+  <p class="err-code">{{ code }}</p>
+  <h1>{{ title }}</h1>
+  <p>{{ msg }}</p>
+  <div class="row center">
+    <a class="btn" href="{{ '/admin' if lv >= 1 else ('/me' if user else '/') }}">{{ ui.icon('home') }} Go to start</a>
+    {% if not user and code in (401, 403) %}<a class="btn soft" href="/login">Sign in</a>{% endif %}
+  </div>
+</section>
+{% endblock %}

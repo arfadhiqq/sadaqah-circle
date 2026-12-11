@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Receipt {{ d.receipt_no }}{% endblock %}
+{% block bodyclass %}receipt-page{% endblock %}
+{% block body %}
+<div class="row noprint">
+  <a class="btn soft sm" href="{{ ('/admin/members/%d'|format(d.user_id) if d.user_id else '/admin/money') if lv >= 1 else '/me' }}">{{ ui.icon('left') }} Back</a>
+  <button class="btn sm" type="button" data-print>{{ ui.icon('print') }} Print or save as PDF</button>
+  {% if lv >= 1 and d.member_phone %}
+  {% set msg = "Assalamu alaikum " ~ d.member_name ~ ". JazakAllahu khairan. We received " ~ (d.amount|money) ~ " for the " ~ s.project_name ~ " (receipt " ~ d.receipt_no ~ ", " ~ (d.paid_on|nicedate) ~ "). May Allah accept it from you." %}
+  <a class="btn wa sm" href="https://wa.me/{{ d.member_phone }}?text={{ msg|urlq }}" target="_blank" rel="noopener">{{ ui.icon('chat') }} Send on WhatsApp</a>
+  {% endif %}
+</div>
+<article class="receipt {{ 'void' if d.voided }}">
+  <p class="bismillah sm" lang="ar" dir="rtl">بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</p>
+  <header>
+    <div><h1>{{ s.org_name }}</h1><p>{{ s.project_name }}</p></div>
+    <div class="r"><b>Receipt {{ d.receipt_no }}</b><p>{{ d.paid_on|nicedate }}<br><small>{{ hijri(d.paid_on) }}</small></p></div>
+  </header>
+  {% if d.voided %}<p class="void-stamp">VOID — {{ d.void_reason }}</p>{% endif %}
+  <dl>
+    <dt>Received from</dt><dd>{{ d.member_name or d.donor_name or 'Anonymous' }}{% if d.member_code %} ({{ d.member_code }}){% endif %}</dd>
+    <dt>Amount</dt><dd class="amt">{{ d.amount|money }}</dd>
+    <dt>In words</dt><dd>{{ d.amount|words }}</dd>
+    <dt>For</dt><dd>{{ ('Monthly pledge, ' ~ (d.for_month|mlabel)) if d.kind == 'monthly' else 'One-time sadaqah' }}</dd>
+    <dt>Method</dt><dd>{{ METHODS.get(d.method, d.method) }}{% if d.reference %} · Ref {{ d.reference }}{% endif %}</dd>
+    <dt>Recorded by</dt><dd>{{ d.recorder or '—' }}</dd>
+  </dl>
+  <footer>
+    <p lang="ar" dir="rtl" class="dua">جَزَاكَ ٱللَّٰهُ خَيْرًا</p>
+    <p>JazakAllahu khairan. May Allah accept your sadaqah and make it a continuing charity for you.</p>
+  </footer>
+</article>
+{% endblock %}

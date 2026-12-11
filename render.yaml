@@ -1,0 +1,29 @@
+# Render "Blueprint": tells Render how to run this site. Used by New > Blueprint.
+services:
+  - type: web
+    name: sadaqah-circle
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*"
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: SECRET_KEY
+        generateValue: true          # Render creates a long random secret
+      - key: HTTPS_ONLY
+        value: "1"
+      - key: TIMEZONE
+        value: Asia/Colombo
+      - key: DEMO_MODE
+        value: "1"                   # rebuild sample data on every start (free disk is wiped)
+      - key: DEMO_LOGIN_EMAIL
+        value: committee@demo.lk
+      - key: DEMO_LOGIN_PASSWORD
+        sync: false                  # Render asks you to type this when you create the site
+      - key: WHATSAPP_MODE
+        value: "off"
+      - key: EMAIL_MODE
+        value: "off"

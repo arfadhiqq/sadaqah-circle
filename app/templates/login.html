@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block bodyclass %}auth{% endblock %}
+{% block body %}
+<section class="auth-card">
+  <p class="salam" lang="ar" dir="rtl">السلام عليكم</p>
+  <h1>Sign in</h1>
+  <p class="muted">Members can see their own contributions and receipts. Committee members manage collections.</p>
+  <form method="post" action="/login" class="stack" data-once>
+    {{ ui.hidden(csrf) }}
+    <label>Phone number, email or member code
+      <input name="login" required autofocus autocomplete="username" inputmode="email" placeholder="077 123 4567">
+    </label>
+    <label>Password
+      <span class="pw"><input name="password" type="password" required autocomplete="current-password" id="pw">
+      <button type="button" class="linkish" data-reveal="pw">Show</button></span>
+    </label>
+    <button class="btn wide">{{ ui.icon('in') }} Sign in</button>
+  </form>
+  {% if DEMO_MODE %}
+  <div class="note-box small"><b>Trying the demo?</b> To see a member's view, sign in with
+    <b>077 000 0001</b> and password <b>member123</b>. Committee members: use the login you were sent.</div>
+  {% endif %}
+  <p class="muted small">Forgot your password? Ask a Sadaqah Circle committee member to reset it
+    {%- if s.contact_phone %} ({{ s.contact_phone }}){% endif %}.</p>
+</section>
+{% endblock %}

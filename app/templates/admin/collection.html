@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Collection{% endblock %}
+{% block body %}
+<div class="page-head">
+  <div><h1>Collection</h1><p class="muted">{{ m|mlabel }} · {{ ms.done }} of {{ ms.members }} members received</p></div>
+  <div class="row"><a class="btn soft" href="/admin/reminders?month={{ m }}">{{ ui.icon('bell') }} Reminders</a>
+    <a class="btn" href="/admin/members/new">{{ ui.icon('plus') }} Add member</a></div>
+</div>
+
+{{ ui.month_chips(m, '/admin/collection?show=' ~ show ~ '&') }}
+
+<section class="card">
+  <div class="donut-row">
+    <div class="donut" style="--p:{{ ms.pct }}" role="img" aria-label="{{ ms.pct }} percent received"><b>{{ ms.pct }}%</b></div>
+    <dl class="kv three">
+      <div class="tile mint"><dt>Received</dt><dd>{{ ms.received|money }}</dd><small>{{ ms.done }} members</small></div>
+      <div class="tile rose"><dt>Not yet received</dt><dd>{{ ms.outstanding|money }}</dd><small>{{ ms.waiting }} members</small></div>
+      <div class="tile"><dt>Expected</dt><dd>{{ ms.expected|money }}</dd><small>from pledges</small></div>
+    </dl>
+  </div>
+</section>
+
+<form class="filters" method="get" role="search">
+  <input type="hidden" name="month" value="{{ m }}">
+  <label class="search">{{ ui.icon('search') }}<span class="sr">Search</span><input name="q" value="{{ q }}" placeholder="Name, code, phone or address"></label>
+  <div class="seg" role="group" aria-label="Show">
+    {% for k, lbl in [('all','All'),('pending','Not yet received'),('received','Received')] %}
+    <a class="{{ 'on' if show == k }}" href="?month={{ m }}&show={{ k }}&q={{ q|urlq }}&area={{ area|urlq }}">{{ lbl }}</a>
+    {% endfor %}
+  </div>
+  {% if areas %}<label class="sel"><span class="sr">Area</span><select name="area" data-autosubmit><option value="">All areas</option>
+    {% for a in areas %}<option {{ 'selected' if a == area }}>{{ a }}</option>{% endfor %}</select>{{ ui.icon('chev') }}</label>{% endif %}
+  <input type="hidden" name="show" value="{{ show }}">
+  <button class="btn soft">Search</button>
+</form>
+
+<section class="card flush">
+  <div class="table-wrap"><table class="table collect">
+    <thead><tr><th>Member</th><th class="r">Pledge</th><th class="r">Received</th><th>Status</th><th>Record a payment</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+    <tr id="m{{ r.id }}">
+      <td data-label="Member"><a class="who" href="/admin/members/{{ r.id }}">{{ ui.avatar(r.name, loop.index) }}<span>{{ r.name }}<small>{{ r.code }}{% if r.area %} · {{ r.area }}{% endif %}</small></span></a></td>
+      <td data-label="Pledge" class="r num">{{ r.pledge|money }}</td>
+      <td data-label="Received" class="r num">{% if r.last_donation %}<a href="/receipts/{{ r.last_donation }}" title="Latest receipt">{{ r.received|money }}</a>{% else %}{{ r.received|money }}{% endif %}</td>
+      <td data-label="Status">{{ ui.status(r.status) }}</td>
+      <td data-label="Record">
+        {% if r.status != 'received' %}
+        <form method="post" action="/admin/collection/record" class="inline-record" data-once>
+          {{ ui.hidden(csrf) }}
+          <input type="hidden" name="user_id" value="{{ r.id }}"><input type="hidden" name="for_month" value="{{ m }}">
+          <input type="hidden" name="show" value="{{ show }}">
+          <label class="money-in"><span class="sr">Amount for {{ r.name }}</span><span aria-hidden="true">Rs</span>
+            <input name="amount" inputmode="decimal" value="{{ '%.2f'|format(r.left / 100) }}" required></label>
+          <label class="sel sm"><span class="sr">Method</span><select name="method">{% for k, v in METHODS.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select>{{ ui.icon('chev') }}</label>
+          <button class="btn sm">{{ ui.icon('check') }} Record</button>
+          {% if r.wa %}<a class="btn sm wa icon-only" href="{{ r.wa }}" target="_blank" rel="noopener" data-log="/admin/reminders/log/{{ r.id }}?month={{ m }}" title="Send a gentle WhatsApp reminder" aria-label="WhatsApp reminder to {{ r.name }}">{{ ui.icon('chat') }}</a>{% endif %}
+        </form>
+        {% else %}<span class="muted small">JazakAllahu khairan</span>{% endif %}
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="5" class="empty">
+      {% if ms.members == 0 %}No members with a monthly pledge yet. <a href="/admin/members/new">Add the first member</a> or <a href="/admin/members/import">import a list</a>.
+      {% else %}Nobody matches these filters.{% endif %}</td></tr>
+    {% endfor %}
+    </tbody></table></div>
+</section>
+<p class="muted small">Payments are dated today. To record an earlier date, a one-time gift, or a gift from a non-member, use Income &amp; Expense.</p>
+{% endblock %}

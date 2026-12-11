@@ -1,0 +1,84 @@
+{% import "partials/ui.html" as ui %}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b3d2e">
+<title>{% block title %}{{ s.org_name }}{% endblock %} · {{ s.masjid_name }}</title>
+{% if DEMO_MODE %}<meta name="robots" content="noindex, nofollow">{% endif %}
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/static/style.css?v=3">
+<script src="/static/app.js?v=3" defer></script>
+</head>
+<body class="{{ 'staff' if staff_ui else 'public' }} {% block bodyclass %}{% endblock %}">
+{% include "partials/icons.html" %}
+<a class="skip" href="#main">Skip to content</a>
+{% if DEMO_MODE %}<div class="demo-bar" role="note"><b>Demo site</b> · sample names and amounts only, not real data. Changes are cleared when the site restarts.</div>{% endif %}
+
+{% if staff_ui %}
+<header class="mobilebar">
+  <button class="iconbtn" type="button" data-nav-toggle aria-controls="side" aria-expanded="false" aria-label="Open menu">{{ ui.icon('menu') }}</button>
+  <span class="mb-title">{{ s.org_name }}</span>
+</header>
+<aside class="side" id="side">
+  <a class="brand" href="/admin">
+    <span class="logo">{{ ui.icon('home') }}</span>
+    <span><b>{{ s.org_name }}</b><small>{{ s.masjid_name }}</small></span>
+  </a>
+  <nav class="nav" aria-label="Main">
+    {% for role, href, label, ic in nav %}
+    {% set on = path == href or (href != '/admin' and path.startswith(href)) %}
+    <a href="{{ href }}" class="{{ 'on' if on }}" {{ 'aria-current=page' if on }}>{{ ui.icon(ic) }}<span>{{ label }}</span></a>
+    {% endfor %}
+    {% if nav_admin %}
+    <p class="nav-label">Administration</p>
+    {% for role, href, label, ic in nav_admin %}
+    {% set on = path.startswith(href) %}
+    <a href="{{ href }}" class="{{ 'on' if on }}" {{ 'aria-current=page' if on }}>{{ ui.icon(ic) }}<span>{{ label }}</span></a>
+    {% endfor %}
+    {% endif %}
+  </nav>
+  {{ ui.masjid('side-art') }}
+  <div class="side-foot">
+    <a href="/account" class="me {{ 'on' if path == '/account' }}">{{ ui.icon('user') }}<span>{{ user.name }}<small>{{ ROLE_LABEL[user.role] }}</small></span></a>
+    <a href="/" class="me">{{ ui.icon('globe') }}<span>Public page</span></a>
+    <form method="post" action="/logout">{{ ui.hidden(csrf) }}<button class="me linkish">{{ ui.icon('out') }}<span>Sign out</span></button></form>
+  </div>
+</aside>
+<div class="scrim" data-nav-close hidden></div>
+{% else %}
+<header class="top">
+  <a href="/" class="brand"><span class="logo">{{ ui.icon('home') }}</span><span><b>{{ s.org_name }}</b><small>{{ s.masjid_name }}</small></span></a>
+  <nav class="top-nav" aria-label="Account">
+    {% if user %}
+      {% if lv >= 1 %}<a href="/admin">Dashboard</a>{% else %}<a href="/me">My giving</a>{% endif %}
+      <a href="/account">Account</a>
+      <form method="post" action="/logout">{{ ui.hidden(csrf) }}<button class="btn ghost sm">Sign out</button></form>
+    {% elif path != '/login' %}
+      <a class="btn gold sm" href="/login">{{ ui.icon('in') }} Sign in</a>
+    {% endif %}
+  </nav>
+</header>
+{% endif %}
+
+<main id="main" tabindex="-1">
+  {% for f in flashes %}
+  <div class="flash {{ f[0] }}" role="{{ 'alert' if f[0] == 'error' else 'status' }}">
+    <span>{{ f[1] }}</span>
+    {% if f[2] %}<a class="btn sm soft" href="{{ f[2] }}">{{ f[3] or 'Open' }}</a>{% endif %}
+    <button type="button" class="iconbtn" data-dismiss aria-label="Dismiss">{{ ui.icon('x') }}</button>
+  </div>
+  {% endfor %}
+  {% block body %}{% endblock %}
+</main>
+{% if not staff_ui %}
+<footer class="foot">
+  <span>{{ s.org_name }} · {{ s.masjid_name }}</span>
+  <span>{{ today|nicedate }} · {{ today_hijri }}</span>
+</footer>
+{% endif %}
+</body>
+</html>

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block body %}
+<div class="page-head"><div><h1>Settings</h1><p class="muted">Shown on the public page, receipts and reminders.</p></div></div>
+<form method="post" class="stack settings" data-once>
+  {{ ui.hidden(csrf) }}
+  <section class="card">
+    <h2>Names</h2>
+    <div class="grid3 tight">
+      <label>Circle name<input name="org_name" value="{{ sv.org_name }}" required maxlength="80"></label>
+      <label>Masjid<input name="masjid_name" value="{{ sv.masjid_name }}" required maxlength="80"></label>
+      <label>Project<input name="project_name" value="{{ sv.project_name }}" required maxlength="120"></label>
+    </div>
+  </section>
+  <section class="card">
+    <h2>Fundraising</h2>
+    <div class="grid3 tight">
+      <label>Building target (Rs)<input name="target" inputmode="decimal" value="{{ '%.2f'|format(sv.target_amount|int / 100) }}" required></label>
+      <label>Raised before using this system (Rs)<input name="opening" inputmode="decimal" value="{{ '%.2f'|format(sv.opening_raised|int / 100) }}">
+        <span class="hint">Counts towards progress and cash in hand.</span></label>
+      <label>Default monthly pledge (Rs)<input name="monthly" inputmode="decimal" value="{{ '%.2f'|format(sv.monthly_amount|int / 100) }}" required></label>
+    </div>
+  </section>
+  <section class="card">
+    <h2>How people can give</h2>
+    <label>Instructions<textarea name="how_to_give" rows="3" maxlength="600">{{ sv.how_to_give }}</textarea></label>
+    <div class="grid2 tight">
+      <label>Bank account details (optional)<textarea name="bank_details" rows="4" maxlength="600" placeholder="Bank, branch, account name and number">{{ sv.bank_details }}</textarea></label>
+      <label>Contact phone (optional)<input name="contact_phone" value="{{ sv.contact_phone }}" maxlength="40" placeholder="077 123 4567">
+        <span class="hint">Shown on the public and sign-in pages.</span></label>
+    </div>
+  </section>
+  <section class="card">
+    <h2>Calendar and costs</h2>
+    <div class="grid3 tight">
+      <label>Hijri date adjustment<select name="hijri_adjust">{% for k in range(-2, 3) %}<option value="{{ k }}" {{ 'selected' if k == sv.hijri_adjust|int }}>{{ '%+d'|format(k) if k else 'None' }}{{ ' day' if k in (-1, 1) else (' days' if k else '') }}</option>{% endfor %}</select>
+        <span class="hint">Today shows as {{ today_hijri }}. Adjust to match the ACJU / local moon sighting.</span></label>
+      <label>WhatsApp cost per message (USD)<input name="wa_cost_usd" inputmode="decimal" value="{{ sv.wa_cost_usd }}">
+        <span class="hint">Meta utility rate for Sri Lanka.</span></label>
+      <label>US dollar rate (Rs)<input name="usd_lkr" inputmode="decimal" value="{{ sv.usd_lkr }}"></label>
+    </div>
+  </section>
+  <div class="row"><button class="btn">{{ ui.icon('check') }} Save settings</button></div>
+</form>
+{% endblock %}

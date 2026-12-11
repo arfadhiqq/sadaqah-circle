@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Members{% endblock %}
+{% block body %}
+<div class="page-head">
+  <div><h1>Members</h1><p class="muted">{{ active_n }} active{% if inactive_n %} · {{ inactive_n }} inactive{% endif %}</p></div>
+  <div class="row">
+    <a class="btn" href="/admin/members/new">{{ ui.icon('plus') }} Add member</a>
+    {% if lv >= 2 %}<a class="btn soft" href="/admin/members/import">{{ ui.icon('up') }} Import</a>
+    <a class="btn soft" href="/admin/export/members.csv">{{ ui.icon('down') }} Export</a>{% endif %}
+  </div>
+</div>
+
+<form class="filters" method="get" role="search">
+  <label class="search">{{ ui.icon('search') }}<span class="sr">Search</span><input name="q" value="{{ q }}" placeholder="Code, name, address, email or phone"></label>
+  {% if areas %}<label class="sel"><span class="sr">Area</span><select name="area" data-autosubmit><option value="">All areas</option>
+    {% for a in areas %}<option {{ 'selected' if a == area }}>{{ a }}</option>{% endfor %}</select>{{ ui.icon('chev') }}</label>{% endif %}
+  <label class="sel"><span class="sr">Status</span><select name="status" data-autosubmit>
+    <option value="active" {{ 'selected' if status == 'active' }}>Current members</option>
+    <option value="inactive" {{ 'selected' if status == 'inactive' }}>Inactive members</option></select>{{ ui.icon('chev') }}</label>
+  <button class="btn soft">Search</button>
+</form>
+
+<section class="card flush">
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Member</th><th>Code</th><th>Phone</th><th class="r">Monthly pledge</th><th>{{ m|mlabel }}</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+    {% set st = 'paused' if not r.pledge else ('received' if r.this_month >= r.pledge else ('partial' if r.this_month else 'pending')) %}
+    <tr class="clickable">
+      <td data-label="Member"><a class="who" href="/admin/members/{{ r.id }}">{{ ui.avatar(r.name, loop.index) }}<span>{{ r.name }}<small>{{ r.address or '' }}{% if r.area %}{{ ' · ' if r.address }}{{ r.area }}{% endif %}</small></span></a></td>
+      <td data-label="Code">{{ r.code }}</td>
+      <td data-label="Phone">{{ r.phone|phone or '—' }}</td>
+      <td data-label="Pledge" class="r num">{{ r.pledge|money if r.pledge else 'Paused' }}</td>
+      <td data-label="This month">{% if st == 'paused' %}<span class="pill">No pledge</span>{% else %}{{ ui.status(st) }}{% endif %}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="5" class="empty">{% if q or area %}No members match your search.{% else %}No members yet. <a href="/admin/members/new">Add the first member</a>{% if lv >= 2 %} or <a href="/admin/members/import">import a spreadsheet</a>{% endif %}.{% endif %}</td></tr>
+    {% endfor %}
+    </tbody></table></div>
+</section>
+{% endblock %}

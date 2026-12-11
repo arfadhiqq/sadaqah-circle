@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}{{ s.project_name }}{% endblock %}
+{% block body %}
+<p class="bismillah" lang="ar" dir="rtl">بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</p>
+
+<section class="hero public-hero">
+  <div class="hero-text">
+    <p class="hero-kicker">{{ s.org_name }}</p>
+    <h1>{{ s.project_name }}</h1>
+    <p class="hero-lede">Together we are building a house of Allah for our community. Every contribution, large or
+      small, brings the day of the first prayer closer.</p>
+    {% if not user %}<a class="btn gold" href="/login">{{ ui.icon('in') }} Members: see your contributions</a>{% endif %}
+  </div>
+  <div class="ring" style="--p:{{ t.pct }}" role="img" aria-label="{{ t.pct }} percent of the target raised">
+    <div><b>{{ t.pct }}%</b><span>of the target</span></div>
+  </div>
+  {{ ui.masjid('hero-art') }}
+</section>
+
+<section class="stats4" aria-label="Fundraising totals">
+  <div class="stat"><span>Raised so far</span><b>{{ t.total|money0 }}</b></div>
+  <div class="stat"><span>Building target</span><b>{{ t.target|money0 }}</b></div>
+  <div class="stat"><span>Still needed</span><b>{{ t.remaining|money0 }}</b></div>
+  <div class="stat"><span>Received in {{ m|mlabel }}</span><b>{{ this_month|money0 }}</b></div>
+</section>
+
+<section class="card">
+  <div class="card-head"><h2>Progress to the target</h2><span class="muted">{{ t.givers }} contributors · {{ members }} circle members</span></div>
+  <div class="track milestones" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ t.pct }}" aria-label="Progress">
+    <i style="width:{{ t.pct }}%"></i>
+    {% for ms in milestones %}<span class="tick {{ 'reached' if t.pct >= ms }}" style="left:{{ ms }}%"><em>{{ ms }}%</em></span>{% endfor %}
+  </div>
+  <p class="track-note">{% if t.pct >= 100 %}Alhamdulillah — the target has been reached.{% else %}The next milestone is
+    {{ (milestones|select('gt', t.pct)|first) }}%. May Allah make it easy.{% endif %}</p>
+</section>
+
+<div class="grid2">
+  <section class="card">
+    <h2>How to contribute</h2>
+    <p>{{ s.how_to_give }}</p>
+    {% if s.bank_details %}<div class="note-box"><b>Bank details</b><pre>{{ s.bank_details }}</pre></div>{% endif %}
+    {% if s.contact_phone %}<p>Questions? Call or WhatsApp <a href="tel:{{ s.contact_phone }}">{{ s.contact_phone }}</a>.</p>{% endif %}
+    <p class="muted small">This fund is for building the masjid. Please do not give your Zakat to it unless your
+      local scholars have advised that it is permissible; give it as sadaqah instead.</p>
+  </section>
+  <section class="card verse">
+    <h2>A lasting reward</h2>
+    <blockquote>
+      <p>The Prophet ﷺ taught that whoever builds a masjid for the sake of Allah, Allah builds for them a home in
+        Paradise.</p>
+      <cite>Sahih al-Bukhari 450 · Sahih Muslim 533</cite>
+    </blockquote>
+    <blockquote>
+      <p>When a person dies their deeds end, except three: a continuing charity (sadaqah jariyah), knowledge that
+        benefits, and a righteous child who prays for them.</p>
+      <cite>Sahih Muslim 1631 (meaning)</cite>
+    </blockquote>
+  </section>
+</div>
+
+<section class="card privacy">
+  {{ ui.icon('shield') }}
+  <p><b>Your giving stays private.</b> Following the Qur'anic encouragement to give quietly (al-Baqarah 2:271),
+    this page shows only totals. No names or individual amounts are ever published. Every entry is recorded and
+    kept as an amanah (trust), as the Qur'an asks us to write transactions down (al-Baqarah 2:282).</p>
+</section>
+{% endblock %}

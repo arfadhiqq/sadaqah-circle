@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block body %}
+<div class="dash-top">
+  <section class="hero">
+    <p class="salam" lang="ar" dir="rtl">السلام عليكم</p>
+    <h1>{{ user.name }}</h1>
+    <p class="hero-lede">{{ s.project_name }} · {{ today|nicedate }} · {{ today_hijri }}</p>
+    <div class="row">
+      <a class="btn gold" href="/admin/collection?month={{ m }}">{{ ui.icon('coins') }} Collection</a>
+      {% if lv >= 2 %}
+      <a class="btn ghost" href="/admin/money?month={{ m }}#add-income">{{ ui.icon('plus') }} Add income</a>
+      <a class="btn ghost" href="/admin/money?month={{ m }}#add-expense">{{ ui.icon('minus') }} Add expense</a>
+      {% endif %}
+    </div>
+    {{ ui.masjid('hero-art') }}
+  </section>
+
+  <section class="card cash">
+    <h2 class="label">Cash in hand now</h2>
+    <form method="get">{{ ui.month_select(months, m) }}</form>
+    <p class="big">{{ t.cash|money }}</p>
+    <div class="pair">
+      <div class="tile mint"><span>Income in {{ m|mlabel }}</span><b>{{ inc|money }}</b></div>
+      <div class="tile rose"><span>Expense in {{ m|mlabel }}</span><b>{{ exp|money }}</b></div>
+    </div>
+  </section>
+</div>
+
+<nav class="quick" aria-label="Shortcuts">
+  <a href="/admin/members"><span class="qi">{{ ui.icon('users') }}</span>Members</a>
+  <a href="/admin/collection?month={{ m }}&show=pending"><span class="qi">{{ ui.icon('coins') }}{% if ms.waiting %}<em class="badge">{{ ms.waiting }}</em>{% endif %}</span>Pending collection</a>
+  {% if lv >= 2 %}<a href="/admin/money?month={{ m }}"><span class="qi">{{ ui.icon('ledger') }}</span>Income &amp; Expense</a>{% endif %}
+  <a href="/admin/reminders?month={{ m }}"><span class="qi">{{ ui.icon('bell') }}</span>Reminders</a>
+  {% if lv >= 2 %}<a href="/admin/reports?month={{ m }}"><span class="qi">{{ ui.icon('chart') }}</span>Reports</a>{% endif %}
+</nav>
+
+<div class="grid2">
+  <section class="card">
+    <div class="card-head"><h2>Collection · {{ m|mlabel }}</h2><span class="muted">{{ s.monthly_amount|int|money0 }} default pledge</span></div>
+    <div class="donut-row">
+      <div class="donut" style="--p:{{ ms.pct }}" role="img" aria-label="{{ ms.pct }} percent of pledges received"><b>{{ ms.pct }}%</b></div>
+      <dl class="kv">
+        <div class="tile mint"><dt>Received</dt><dd>{{ ms.received|money }}</dd><small>{{ ms.done }} of {{ ms.members }} members</small></div>
+        <div class="tile rose"><dt>Not yet received</dt><dd>{{ ms.outstanding|money }}</dd><small>{{ ms.waiting }} members</small></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>Building fund</h2><span class="muted">{{ members }} active members</span></div>
+    <p class="big green">{{ t.pct }}%</p>
+    <div class="track"><i style="width:{{ t.pct }}%"></i></div>
+    <p class="muted">{{ t.total|money0 }} raised of {{ t.target|money0 }} · {{ t.remaining|money0 }} still needed</p>
+    <a class="linkish" href="/">See the public progress page {{ ui.icon('right') }}</a>
+  </section>
+</div>
+
+<div class="grid2">
+  <section class="card">
+    <h2>Income, last 12 months</h2>
+    <div class="bars" role="img" aria-label="Monthly income for the last 12 months">
+      {% for k, v in bars %}
+      <a href="/admin?month={{ k }}" class="bar {{ 'on' if k == m }}" title="{{ k|mlabel }}: {{ v|money }}">
+        <i style="height:{{ (v * 100 / top)|round(1) }}%"></i><span>{{ k|mshort }}</span></a>
+      {% endfor %}
+    </div>
+  </section>
+  <section class="card">
+    <h2>Latest entries</h2>
+    <ul class="feed">
+      {% for r in recent %}
+      <li><span class="dot {{ r.type }}"></span><span class="grow">{{ r.who }}<small>{{ r.dt|nicedate }}</small></span>
+        <b class="num {{ 'neg' if r.type == 'expense' }}">{{ '−' if r.type == 'expense' }}{{ r.amount|money }}</b></li>
+      {% else %}
+      <li class="empty">Nothing recorded yet. Start with <a href="/admin/collection">Collection</a>.</li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>
+{% endblock %}

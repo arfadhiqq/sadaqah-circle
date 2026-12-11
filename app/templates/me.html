@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}My giving{% endblock %}
+{% block body %}
+<section class="hero slim">
+  <div>
+    <p class="hero-kicker" lang="ar" dir="rtl">السلام عليكم</p>
+    <h1>{{ user.name }}</h1>
+    <p class="hero-lede">Member {{ user.code }} · {{ today|nicedate }} · {{ today_hijri }}</p>
+  </div>
+</section>
+
+<section class="stats4">
+  <div class="stat"><span>Your total giving</span><b>{{ mine|money0 }}</b></div>
+  <div class="stat"><span>Monthly pledge</span><b>{{ user.pledge|money0 if user.pledge else 'Paused' }}</b></div>
+  <div class="stat"><span>Project progress</span><b>{{ t.pct }}%</b></div>
+  <div class="stat"><span>Receipts</span><b>{{ rows|length }}</b></div>
+</section>
+
+<section class="card">
+  <div class="card-head"><h2>{{ year }} at a glance</h2>
+    <span class="legend"><i class="lg done"></i>Received <i class="lg part"></i>Part <i class="lg open"></i>Not yet</span></div>
+  <ol class="yeargrid">
+    {% for k, st, amt in grid %}
+    <li class="{{ st }}" title="{{ k|mlabel }}: {{ amt|money }}"><span>{{ k|mshort }}</span>
+      <small>{{ amt|money0 if amt else ('—' if st == 'future' else '') }}</small></li>
+    {% endfor %}
+  </ol>
+  <p class="muted small">Sadaqah is voluntary. There are never late fees — give what you can, when you can. May Allah accept it from you.</p>
+</section>
+
+<section class="card">
+  <h2>Your contributions</h2>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Date</th><th>For</th><th>Method</th><th class="r">Amount</th><th><span class="sr">Receipt</span></th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+    <tr><td data-label="Date">{{ r.paid_on|nicedate }}<small>{{ hijri(r.paid_on) }}</small></td>
+      <td data-label="For">{{ r.for_month|mlabel if r.kind == 'monthly' else 'One-time gift' }}</td>
+      <td data-label="Method">{{ METHODS.get(r.method, r.method) }}</td>
+      <td data-label="Amount" class="r num">{{ r.amount|money }}</td>
+      <td class="r"><a class="btn sm soft" href="/receipts/{{ r.id }}">{{ ui.icon('receipt') }} Receipt</a></td></tr>
+    {% else %}
+    <tr><td colspan="5" class="empty">No contributions are recorded yet. When a collector records your sadaqah, it will appear here with a receipt.</td></tr>
+    {% endfor %}
+    </tbody></table></div>
+</section>
+{% endblock %}

@@ -1,0 +1,64 @@
+{# Reusable bits. Import with: {% import "partials/ui.html" as ui %} #}
+
+{% macro icon(name, cls="") -%}
+<svg class="ic {{ cls }}" aria-hidden="true" focusable="false"><use href="#i-{{ name }}"></use></svg>
+{%- endmacro %}
+
+{% macro avatar(name, i=0) -%}
+<span class="av av{{ i % 3 }}" aria-hidden="true">{{ name|initials }}</span>
+{%- endmacro %}
+
+{% macro status(st) -%}
+{% if st == 'received' %}<span class="pill ok">{{ icon('check') }} Received</span>
+{% elif st == 'partial' %}<span class="pill part">Part received</span>
+{% else %}<span class="pill due">Not yet received</span>{% endif %}
+{%- endmacro %}
+
+{% macro month_select(months, m, label="Month") -%}
+<label class="sel"><span class="sr">{{ label }}</span>
+  <select name="month" data-autosubmit>
+    {% if m not in months %}<option value="{{ m }}" selected>{{ m|mlabel }}</option>{% endif %}
+    {% for k in months %}<option value="{{ k }}" {{ 'selected' if k == m }}>{{ k|mlabel }}</option>{% endfor %}
+  </select>{{ icon('chev') }}</label>
+{%- endmacro %}
+
+{% macro month_chips(m, base) -%}
+{% set y = m[:4]|int %}
+<nav class="chips" aria-label="Choose month">
+  <a class="chip ghost" href="{{ base }}month={{ y-1 }}-{{ m[5:] }}" aria-label="Previous year">{{ icon('left') }} {{ y-1 }}</a>
+  {% for i in range(1, 13) %}{% set k = '%d-%02d'|format(y, i) %}
+  <a class="chip {{ 'on' if k == m }}" href="{{ base }}month={{ k }}" {{ 'aria-current=page' if k == m }}>{{ k|mshort }}</a>
+  {% endfor %}
+  <a class="chip ghost" href="{{ base }}month={{ y+1 }}-{{ m[5:] }}" aria-label="Next year">{{ y+1 }} {{ icon('right') }}</a>
+</nav>
+{%- endmacro %}
+
+{% macro masjid(cls="") -%}
+<svg class="masjid {{ cls }}" viewBox="0 0 240 170" aria-hidden="true" focusable="false">
+  <g fill="var(--sand)">
+    <rect x="14" y="58" width="22" height="112" rx="3"/><rect x="204" y="58" width="22" height="112" rx="3"/>
+    <rect x="44" y="96" width="152" height="74" rx="4"/>
+  </g>
+  <g fill="var(--dome)">
+    <path d="M14 58 Q25 30 36 58Z"/><path d="M204 58 Q215 30 226 58Z"/>
+    <path d="M72 98 Q72 44 120 34 Q168 44 168 98Z"/>
+    <path d="M44 98 Q52 80 64 98Z"/><path d="M176 98 Q188 80 196 98Z"/>
+  </g>
+  <g fill="var(--gold)">
+    <rect x="12" y="80" width="26" height="5" rx="2"/><rect x="12" y="112" width="26" height="5" rx="2"/>
+    <rect x="202" y="80" width="26" height="5" rx="2"/><rect x="202" y="112" width="26" height="5" rx="2"/>
+    <circle cx="120" cy="22" r="5"/><rect x="118.5" y="24" width="3" height="11"/>
+    <rect x="23.5" y="24" width="3" height="10"/><rect x="213.5" y="24" width="3" height="10"/>
+  </g>
+  <g fill="var(--door)">
+    <path d="M104 170 V140 Q120 116 136 140 V170Z"/>
+    <path d="M60 170 V148 Q70 134 80 148 V170Z"/><path d="M160 170 V148 Q170 134 180 148 V170Z"/>
+  </g>
+</svg>
+{%- endmacro %}
+
+{% macro hidden(csrf) -%}<input type="hidden" name="csrf" value="{{ csrf }}">{%- endmacro %}
+
+{% macro err(errors, key) -%}
+{% if errors and errors.get(key) %}<span class="field-err" id="err-{{ key }}">{{ errors[key] }}</span>{% endif %}
+{%- endmacro %}

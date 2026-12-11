@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Import members{% endblock %}
+{% block body %}
+<div class="page-head"><div><a class="back" href="/admin/members">{{ ui.icon('left') }} Members</a><h1>Import members</h1>
+  <p class="muted">Add many members at once from a spreadsheet.</p></div></div>
+
+{% if done is not none %}
+<section class="card notice ok"><h2>{{ ui.icon('check') }} {{ done }} members imported</h2>
+  <p>Each has a member code and a private random password. When a member wants to sign in, open their profile and press <b>Reset password</b> to share a temporary one.</p>
+  <a class="btn" href="/admin/members">See members</a></section>
+{% endif %}
+
+{% if errors %}
+<section class="card notice bad" role="alert"><h2>Nothing was imported — {{ errors|length }} {{ 'row needs' if errors|length == 1 else 'rows need' }} fixing</h2>
+  <p>Fix these rows in your spreadsheet, save it as CSV again and re-upload. The whole file is imported together so nobody is added twice.</p>
+  <div class="table-wrap"><table class="table compact"><thead><tr><th>Row</th><th>Name</th><th>Problem</th></tr></thead>
+  <tbody>{% for i, name, msg in errors[:100] %}<tr><td>{{ i }}</td><td>{{ name }}</td><td>{{ msg }}</td></tr>{% endfor %}</tbody></table></div>
+</section>
+{% endif %}
+
+<section class="card narrow">
+  <ol class="steps">
+    <li><b>Download the template</b> and fill one member per row. Only <i>name</i> is required.
+      <a class="btn soft sm" href="/admin/members/import/template.csv">{{ ui.icon('down') }} Template</a></li>
+    <li><b>Save as CSV</b> — in Excel choose <i>File → Save As → CSV UTF-8</i>.</li>
+    <li><b>Upload</b> the file below. Rows with problems are listed before anything is saved.</li>
+  </ol>
+  <form method="post" enctype="multipart/form-data" class="stack" data-once>
+    {{ ui.hidden(csrf) }}
+    <label>CSV file<input type="file" name="file" accept=".csv,text/csv" required></label>
+    <button class="btn">{{ ui.icon('up') }} Check and import</button>
+  </form>
+  <p class="muted small">Columns: name, phone, email, address, area, monthly_pledge, joined_on (YYYY-MM-DD). Empty pledge uses the default from Settings.</p>
+</section>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ kind }}{% endblock %}
+{% block body %}
+<div class="page-head"><div><a class="back" href="/admin/money?month={{ (e.paid_on if kind == 'income' else e.spent_on)[:7] }}">{{ ui.icon('left') }} Income &amp; Expense</a>
+  <h1>Edit {{ kind }}</h1><p class="muted">{{ e.receipt_no if kind == 'income' else '' }} Changes are recorded in the activity log.</p></div></div>
+<section class="card narrow">
+<form method="post" class="stack" data-once>
+  {{ ui.hidden(csrf) }}
+  {% if kind == 'income' %}
+  <div class="seg radio" role="radiogroup" aria-label="Kind of income">
+    <label><input type="radio" name="kind" value="one_time" {{ 'checked' if e.kind != 'monthly' }} data-toggle-month="off"> One-time gift</label>
+    <label><input type="radio" name="kind" value="monthly" {{ 'checked' if e.kind == 'monthly' }} data-toggle-month="on"> Monthly pledge</label>
+  </div>
+  <label>Member<select name="user_id"><option value="">Not a member / anonymous</option>
+    {% for p in people %}<option value="{{ p.id }}" {{ 'selected' if p.id == e.user_id }}>{{ p.name }} ({{ p.code }})</option>{% endfor %}</select></label>
+  <label>Name of giver (optional)<input name="donor_name" value="{{ e.donor_name or '' }}" maxlength="80"></label>
+  <div class="grid2 tight">
+    <label>Amount (Rs)<input name="amount" inputmode="decimal" required value="{{ '%.2f'|format(e.amount / 100) }}"></label>
+    <label>Date received<input name="paid_on" type="date" required value="{{ e.paid_on }}"></label>
+  </div>
+  <label data-month-field {{ 'hidden' if e.kind != 'monthly' }}>Pledge month<input name="for_month" type="month" value="{{ e.for_month or e.paid_on[:7] }}"></label>
+  <div class="grid2 tight">
+    <label>Method<select name="method">{% for k, v in METHODS.items() %}<option value="{{ k }}" {{ 'selected' if k == e.method }}>{{ v }}</option>{% endfor %}</select></label>
+    <label>Reference<input name="reference" value="{{ e.reference or '' }}" maxlength="80"></label>
+  </div>
+  {% else %}
+  <label>What was it for?<input name="title" required value="{{ e.title }}" maxlength="120"></label>
+  <div class="grid2 tight">
+    <label>Category<select name="category">{% for k in EXPENSE_CATEGORIES %}<option {{ 'selected' if k == e.category }}>{{ k }}</option>{% endfor %}</select></label>
+    <label>Amount (Rs)<input name="amount" inputmode="decimal" required value="{{ '%.2f'|format(e.amount / 100) }}"></label>
+  </div>
+  <div class="grid2 tight">
+    <label>Date paid<input name="spent_on" type="date" required value="{{ e.spent_on }}"></label>
+    <label>Paid to<input name="paid_to" value="{{ e.paid_to or '' }}" maxlength="120"></label>
+  </div>
+  <label>Bill or reference no.<input name="reference" value="{{ e.reference or '' }}" maxlength="80"></label>
+  {% endif %}
+  <label>Note<input name="note" value="{{ e.note or '' }}" maxlength="300"></label>
+  <div class="row"><button class="btn">{{ ui.icon('check') }} Save changes</button>
+    <a class="btn soft" href="/admin/money">Cancel</a></div>
+</form>
+</section>
+{% endblock %}

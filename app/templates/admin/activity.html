@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Activity log{% endblock %}
+{% block body %}
+<div class="page-head"><div><h1>Activity log</h1><p class="muted">Every change made by the team, newest first. This record can't be edited.</p></div></div>
+<section class="card flush">
+  <div class="table-wrap"><table class="table compact">
+    <thead><tr><th>When</th><th>Who</th><th>What</th><th>Details</th></tr></thead>
+    <tbody>
+    {% for a in rows %}<tr><td data-label="When">{{ a.at|local }}</td><td data-label="Who">{{ a.name or '—' }}</td><td data-label="What">{{ a.action }}</td><td data-label="Details">{{ a.detail }}</td></tr>
+    {% else %}<tr><td colspan="4" class="empty">No activity yet.</td></tr>{% endfor %}
+    </tbody></table></div>
+</section>
+<div class="row">
+  {% if page > 1 %}<a class="btn soft" href="?page={{ page - 1 }}">{{ ui.icon('left') }} Newer</a>{% endif %}
+  {% if more %}<a class="btn soft" href="?page={{ page + 1 }}">Older {{ ui.icon('right') }}</a>{% endif %}
+</div>
+{% endblock %}

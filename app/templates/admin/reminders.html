@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Reminders{% endblock %}
+{% block body %}
+<div class="page-head">
+  <div><h1>Reminders</h1><p class="muted">{{ due|length }} members haven't given for {{ m|mlabel }} yet</p></div>
+  <form method="get">{{ ui.month_select(months, m) }}</form>
+</div>
+
+{% if quiet %}<div class="flash info" role="status"><span>{{ ui.icon('moon') }} Please wait — {{ quiet }}. Automatic sending is paused until then.</span></div>{% endif %}
+
+<div class="grid2">
+  <section class="card">
+    <h2>The message</h2>
+    <form method="post" action="/admin/reminders/text" class="stack">
+      {{ ui.hidden(csrf) }}<input type="hidden" name="month" value="{{ m }}">
+      <label><span class="sr">Reminder message</span><textarea name="body" rows="6" maxlength="900" {{ 'readonly' if lv < 2 }}>{{ s.reminder_text }}</textarea>
+        <span class="hint">Filled in for each person: {name} {amount} {month} {org} {project} {masjid}. Keep it gentle — sadaqah is voluntary.</span></label>
+      {% if lv >= 2 %}<button class="btn soft sm">Save message</button>{% endif %}
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Send to everyone at once</h2>
+    <form method="post" action="/admin/reminders/send" class="stack" data-confirm="Send a reminder to everyone who hasn't given for {{ m|mlabel }}?">
+      {{ ui.hidden(csrf) }}<input type="hidden" name="month" value="{{ m }}">
+      <button class="btn wa" name="channel" value="whatsapp_api" {{ 'disabled' if not wa_ready or quiet }}>{{ ui.icon('chat') }} WhatsApp to {{ wa_n }} members</button>
+      <p class="hint">{% if wa_ready %}Estimated Meta charge: about ${{ '%.2f'|format(usd) }} (Rs {{ '%.0f'|format(lkr) }}).{% else %}Not set up yet — needs a WhatsApp Business account (see README). Use the one-by-one buttons below meanwhile; they're free.{% endif %}</p>
+      <button class="btn soft" name="channel" value="email" {{ 'disabled' if not email_ready or quiet }}>{{ ui.icon('mail') }} Email to {{ em_n }} members</button>
+      <p class="hint">{% if email_ready %}Free on most providers at this volume.{% else %}Not set up yet — add an email provider in .env (see README).{% endif %}</p>
+    </form>
+  </section>
+</div>
+
+<section class="card flush">
+  <div class="card-head pad"><h2>Send one by one on WhatsApp</h2><span class="muted small">Free · opens WhatsApp with the message ready, you press send</span></div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Member</th><th class="r">Not yet received</th><th>Reminded</th><th class="r"><span class="sr">Send</span></th></tr></thead>
+    <tbody>
+    {% for r in due %}
+    <tr>
+      <td data-label="Member"><a class="who" href="/admin/members/{{ r.id }}">{{ ui.avatar(r.name, loop.index) }}<span>{{ r.name }}<small>{{ r.phone|phone or 'No phone number' }}</small></span></a></td>
+      <td data-label="Amount" class="r num">{{ r.left|money }}</td>
+      <td data-label="Reminded">{% if r.reminded %}<span class="pill">{{ r.reminded }}× this month</span>{% else %}<span class="muted">Not yet</span>{% endif %}</td>
+      <td class="r">
+        {% if r.wa and r.wa_optin %}<a class="btn sm wa" href="{{ r.wa }}" target="_blank" rel="noopener" data-log="/admin/reminders/log/{{ r.id }}?month={{ m }}">{{ ui.icon('chat') }} WhatsApp</a>
+        {% elif r.phone %}<span class="muted small">Asked not to receive WhatsApp</span>
+        {% else %}<a class="btn sm soft" href="/admin/members/{{ r.id }}/edit">Add phone</a>{% endif %}
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="4" class="empty">Alhamdulillah — everyone has given for {{ m|mlabel }}.</td></tr>
+    {% endfor %}
+    </tbody></table></div>
+</section>
+
+<section class="card">
+  <h2>Recent messages</h2>
+  <div class="table-wrap"><table class="table compact">
+    <thead><tr><th>When</th><th>Member</th><th>How</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for g in log %}
+    <tr><td>{{ g.created_at|local }}</td><td>{{ g.name }}</td>
+      <td>{{ {'whatsapp_link':'WhatsApp (by hand)','whatsapp_api':'WhatsApp (automatic)','email':'Email'}[g.channel] }}{% if g.by_name %} · {{ g.by_name }}{% endif %}</td>
+      <td><span class="pill {{ 'ok' if g.status in ('sent','opened') else ('due' if g.status == 'failed' else '') }}">{{ g.status }}</span>{% if g.error %}<small>{{ g.error }}</small>{% endif %}</td></tr>
+    {% else %}<tr><td colspan="4" class="empty">No reminders sent yet.</td></tr>{% endfor %}
+    </tbody></table></div>
+  <p class="muted small">Automatic sending is paused at night (9:30 pm – 7 am) and during Jumu'ah on Fridays. Nobody is sent the same automatic reminder twice in one day.</p>
+</section>
+{% endblock %}

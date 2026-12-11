@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit ' ~ m.name if m else 'Add member' }}{% endblock %}
+{% block body %}
+<div class="page-head"><div>
+  <a class="back" href="{{ '/admin/members/%d'|format(m.id) if m else '/admin/members' }}">{{ ui.icon('left') }} {{ m.name if m else 'Members' }}</a>
+  <h1>{{ 'Edit member' if m else 'Add member' }}</h1>
+  {% if not m %}<p class="muted">A member code and a temporary password are created automatically.</p>{% endif %}
+</div></div>
+{% if errors %}<div class="flash error" role="alert"><span>Please fix the {{ errors|length }} highlighted {{ 'field' if errors|length == 1 else 'fields' }} below.</span></div>{% endif %}
+<form method="post" class="card narrow stack" data-once novalidate>
+  {{ ui.hidden(csrf) }}
+  <label class="{{ 'bad' if errors.name }}">Full name<input name="name" value="{{ v.name or '' }}" required maxlength="80" autocomplete="off" {{ 'aria-invalid=true aria-describedby=err-name' if errors.name }}>{{ ui.err(errors, 'name') }}</label>
+  <div class="grid2 tight">
+    <label class="{{ 'bad' if errors.phone }}">Mobile number<input name="phone" value="{{ v.phone or '' }}" inputmode="tel" placeholder="077 123 4567" {{ 'aria-invalid=true' if errors.phone }}>
+      <span class="hint">Used to sign in and for WhatsApp reminders.</span>{{ ui.err(errors, 'phone') }}</label>
+    <label class="{{ 'bad' if errors.email }}">Email (optional)<input name="email" type="email" value="{{ v.email or '' }}" {{ 'aria-invalid=true' if errors.email }}>{{ ui.err(errors, 'email') }}</label>
+  </div>
+  <label>Address<input name="address" value="{{ v.address or '' }}" maxlength="160"></label>
+  <div class="grid2 tight">
+    <label>Area / mahalla (optional)<input name="area" value="{{ v.area or '' }}" list="areas" maxlength="60" placeholder="e.g. North">
+      <datalist id="areas">{% for a in areas %}<option value="{{ a }}">{% endfor %}</datalist></label>
+    <label class="{{ 'bad' if errors.pledge }}">Monthly pledge (Rs)<input name="pledge" inputmode="decimal" value="{{ v.pledge or '' }}">
+      <span class="hint">Set 0 to pause reminders for this member.</span>{{ ui.err(errors, 'pledge') }}</label>
+  </div>
+  <label class="{{ 'bad' if errors.joined_on }}">Pledges start from<input name="joined_on" type="date" value="{{ v.joined_on or v.joined or '' }}">
+    <span class="hint">Months before this date are not counted as pending.</span>{{ ui.err(errors, 'joined_on') }}</label>
+  <fieldset class="checks"><legend>Reminders and privacy</legend>
+    <label class="check"><input type="checkbox" name="wa_optin" value="1" {{ 'checked' if v.wa_optin }}> Agrees to WhatsApp reminders</label>
+    <label class="check"><input type="checkbox" name="email_optin" value="1" {{ 'checked' if v.email_optin }}> Agrees to email reminders</label>
+    <label class="check"><input type="checkbox" name="anonymous" value="1" {{ 'checked' if v.anonymous }}> Show as “Anonymous member” on shared lists</label>
+    {% if m %}<input type="hidden" name="active_present" value="1">
+    <label class="check"><input type="checkbox" name="active" value="1" {{ 'checked' if v.active }}> Active member (untick if they have left; their history is kept)</label>{% endif %}
+  </fieldset>
+  <label>Private note for the committee (optional)<textarea name="notes" rows="2" maxlength="500">{{ v.notes or '' }}</textarea></label>
+  <div class="row"><button class="btn">{{ ui.icon('check') }} {{ 'Save changes' if m else 'Add member' }}</button>
+    <a class="btn soft" href="{{ '/admin/members/%d'|format(m.id) if m else '/admin/members' }}">Cancel</a></div>
+</form>
+{% endblock %}

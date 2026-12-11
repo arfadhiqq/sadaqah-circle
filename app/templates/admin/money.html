@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Income & Expense{% endblock %}
+{% block body %}
+<div class="page-head">
+  <div><h1>Income &amp; Expense</h1><p class="muted">{{ rows|length }} entries in {{ m|mlabel }}</p></div>
+  <div class="row">
+    <a class="btn gold" href="/admin/collection?month={{ m }}">{{ ui.icon('coins') }} Collection</a>
+    <button class="btn" type="button" data-open="add-income">{{ ui.icon('plus') }} Income</button>
+    <button class="btn danger-soft" type="button" data-open="add-expense">{{ ui.icon('minus') }} Expense</button>
+  </div>
+</div>
+
+<form class="filters" method="get" role="search">
+  <label class="search">{{ ui.icon('search') }}<span class="sr">Search</span><input name="q" value="{{ q }}" placeholder="Note, name or receipt number"></label>
+  {{ ui.month_select(months, m) }}
+  <div class="seg" role="group" aria-label="Type">
+    {% for k, lbl in [('all','All entries'),('income','Income'),('expense','Expense')] %}
+    <a class="{{ 'on' if type == k }}" href="?month={{ m }}&type={{ k }}&q={{ q|urlq }}">{{ lbl }}</a>{% endfor %}
+  </div>
+  <input type="hidden" name="type" value="{{ type }}">
+</form>
+
+<section class="stats3">
+  <div class="tile mint"><span>Income</span><b>{{ inc|money }}</b></div>
+  <div class="tile rose"><span>Expense</span><b>{{ exp|money }}</b></div>
+  <div class="tile cream"><span>Balance for the month</span><b class="{{ 'neg' if inc < exp }}">{{ (inc - exp)|money }}</b></div>
+</section>
+
+<section class="card flush">
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>What</th><th>Date</th><th>Type</th><th class="r">Amount</th><th class="r"><span class="sr">Actions</span></th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+    <tr>
+      <td data-label="What"><b>{{ r.who }}</b>
+        <small>{% if r.type == 'income' %}{{ 'Pledge for ' ~ (r.for_month|mlabel) if r.kind == 'monthly' else 'One-time gift' }} · {{ METHODS.get(r.method, r.method) }} · {{ r.ref }}{% else %}{{ r.kind }}{% if r.ref %} · Ref {{ r.ref }}{% endif %}{% endif %}{% if r.note %} · {{ r.note }}{% endif %}{% if r.by_name %} · by {{ r.by_name }}{% endif %}</small></td>
+      <td data-label="Date">{{ r.dt|nicedate }}</td>
+      <td data-label="Type"><span class="pill {{ 'ok' if r.type == 'income' else 'due' }}">{{ r.type|capitalize }}</span></td>
+      <td data-label="Amount" class="r num {{ 'neg' if r.type == 'expense' }}">{{ '−' if r.type == 'expense' }}{{ r.amount|money }}</td>
+      <td class="r actions">
+        {% if r.type == 'income' %}<a class="iconbtn" href="/receipts/{{ r.id }}" title="Receipt" aria-label="Receipt">{{ ui.icon('receipt') }}</a>{% endif %}
+        <a class="iconbtn" href="/admin/money/{{ r.type }}/{{ r.id }}/edit" title="Edit" aria-label="Edit">{{ ui.icon('edit') }}</a>
+        <button class="iconbtn danger" type="button" data-open="void" data-f-type="{{ r.type }}" data-f-id="{{ r.id }}" data-f-what="{{ r.who }} · {{ r.amount|money }}" title="Void" aria-label="Void">{{ ui.icon('x') }}</button>
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="5" class="empty">No entries in {{ m|mlabel }}{% if q %} matching “{{ q }}”{% endif %}. Use
+      <a href="/admin/collection?month={{ m }}">Collection</a> for monthly pledges, or the buttons above.</td></tr>
+    {% endfor %}
+    </tbody></table></div>
+</section>
+
+<dialog id="add-income" class="sheet" aria-labelledby="ai-h">
+  <form method="post" action="/admin/income" class="stack" data-once>
+    {{ ui.hidden(csrf) }}
+    <div class="sheet-head"><h2 id="ai-h">Record income</h2><button type="button" class="iconbtn" data-close aria-label="Close">{{ ui.icon('x') }}</button></div>
+    <div class="seg radio" role="radiogroup" aria-label="Kind of income">
+      <label><input type="radio" name="kind" value="one_time" checked data-toggle-month="off"> One-time gift</label>
+      <label><input type="radio" name="kind" value="monthly" data-toggle-month="on"> Monthly pledge</label>
+    </div>
+    <label>Member <span class="hint">Leave empty for someone outside the circle</span>
+      <select name="user_id"><option value="">Not a member / anonymous</option>
+        {% for p in people %}<option value="{{ p.id }}">{{ p.name }} ({{ p.code }})</option>{% endfor %}</select></label>
+    <label>Name of giver (optional)<input name="donor_name" maxlength="80" placeholder="Leave empty to record as Anonymous"></label>
+    <div class="grid2 tight">
+      <label>Amount (Rs)<input name="amount" inputmode="decimal" required placeholder="0.00"></label>
+      <label>Date received<input name="paid_on" type="date" value="{{ today.isoformat() }}" required></label>
+    </div>
+    <label data-month-field hidden>Pledge month<input name="for_month" type="month" value="{{ m }}"></label>
+    <div class="grid2 tight">
+      <label>Method<select name="method">{% for k, v in METHODS.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+      <label>Reference (optional)<input name="reference" maxlength="80" placeholder="Slip or cheque no."></label>
+    </div>
+    <label>Note (optional)<input name="note" maxlength="300"></label>
+    <button class="btn wide">{{ ui.icon('check') }} Save income</button>
+  </form>
+</dialog>
+
+<dialog id="add-expense" class="sheet" aria-labelledby="ae-h">
+  <form method="post" action="/admin/expense" class="stack" data-once>
+    {{ ui.hidden(csrf) }}
+    <div class="sheet-head"><h2 id="ae-h">Record expense</h2><button type="button" class="iconbtn" data-close aria-label="Close">{{ ui.icon('x') }}</button></div>
+    <label>What was it for?<input name="title" required maxlength="120" placeholder="e.g. Cement – 50 bags"></label>
+    <div class="grid2 tight">
+      <label>Category<select name="category">{% for k in EXPENSE_CATEGORIES %}<option>{{ k }}</option>{% endfor %}</select></label>
+      <label>Amount (Rs)<input name="amount" inputmode="decimal" required placeholder="0.00"></label>
+    </div>
+    <div class="grid2 tight">
+      <label>Date paid<input name="spent_on" type="date" value="{{ today.isoformat() }}" required></label>
+      <label>Paid to (optional)<input name="paid_to" maxlength="120"></label>
+    </div>
+    <label>Bill or reference no. (optional)<input name="reference" maxlength="80"></label>
+    <label>Note (optional)<input name="note" maxlength="300"></label>
+    <button class="btn wide">{{ ui.icon('check') }} Save expense</button>
+  </form>
+</dialog>
+
+<dialog id="void" class="sheet" aria-labelledby="v-h">
+  <form method="post" action="/admin/void" class="stack" data-once>
+    {{ ui.hidden(csrf) }}
+    <input type="hidden" name="type"><input type="hidden" name="id">
+    <input type="hidden" name="next" value="/admin/money?month={{ m }}&type={{ type }}">
+    <div class="sheet-head"><h2 id="v-h">Void this entry?</h2><button type="button" class="iconbtn" data-close aria-label="Close">{{ ui.icon('x') }}</button></div>
+    <p><b data-show="what"></b></p>
+    <p class="muted">Voided entries stop counting in totals but are never deleted, so the records stay trustworthy.</p>
+    <label>Reason<input name="reason" required minlength="3" maxlength="200" placeholder="e.g. Entered twice"></label>
+    <div class="row"><button class="btn danger">Void entry</button><button class="btn soft" type="button" data-close>Keep it</button></div>
+  </form>
+</dialog>
+{% endblock %}

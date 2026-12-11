@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Team{% endblock %}
+{% block body %}
+<div class="page-head"><div><h1>Team</h1><p class="muted">{{ active }} of {{ MAX_STAFF }} team accounts in use. Members sign in separately and only see their own giving.</p></div></div>
+
+{% if new_login %}
+<section class="card notice">
+  <h2>{{ ui.icon('key') }} Sign-in details for {{ new_login.name }}</h2>
+  <p>Sign in with <b>{{ new_login.login }}</b> and temporary password <code class="big-code">{{ new_login.password }}</code>. Shown once — share it privately. They choose their own password at first sign-in.</p>
+</section>
+{% endif %}
+
+<section class="card flush">
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Name</th><th>Role</th><th>Last sign-in</th><th class="r"><span class="sr">Actions</span></th></tr></thead>
+    <tbody>
+    {% for x in staff %}
+    <tr class="{{ 'voided' if not x.active }}">
+      <td data-label="Name"><span class="who">{{ ui.avatar(x.name, loop.index) }}<span>{{ x.name }}{% if x.id == user.id %} (you){% endif %}<small>{{ x.email or (x.phone|phone) }}</small></span></span></td>
+      <td data-label="Role">
+        <form method="post" action="/admin/team/{{ x.id }}" class="row tight">{{ ui.hidden(csrf) }}<input type="hidden" name="action" value="role">
+          <label class="sel sm"><span class="sr">Role</span><select name="role" data-autosubmit {{ 'disabled' if not x.active }}>
+            {% for r in ['collector','treasurer','owner'] %}<option value="{{ r }}" {{ 'selected' if x.role == r }}>{{ ROLE_LABEL[r] }}</option>{% endfor %}</select>{{ ui.icon('chev') }}</label>
+          <noscript><button class="btn sm soft">Save</button></noscript></form></td>
+      <td data-label="Last sign-in">{{ x.last_login|local if x.last_login else 'Never' }}</td>
+      <td class="r actions">
+        <form method="post" action="/admin/team/{{ x.id }}" data-confirm="Create a new temporary password for {{ x.name }}?">{{ ui.hidden(csrf) }}<input type="hidden" name="action" value="reset"><button class="btn sm soft">{{ ui.icon('key') }} Reset password</button></form>
+        {% if x.id != user.id %}
+        <form method="post" action="/admin/team/{{ x.id }}" data-confirm="{{ 'Disable' if x.active else 'Enable' }} {{ x.name }}?">{{ ui.hidden(csrf) }}<input type="hidden" name="action" value="toggle"><button class="btn sm {{ 'danger-soft' if x.active else 'soft' }}">{{ 'Disable' if x.active else 'Enable' }}</button></form>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody></table></div>
+</section>
+
+<div class="grid2">
+  <section class="card">
+    <h2>Add a team member</h2>
+    {% if active >= MAX_STAFF %}<p class="muted">All {{ MAX_STAFF }} team places are in use. Disable an account to add someone new.</p>{% else %}
+    <form method="post" action="/admin/team" class="stack" data-once>
+      {{ ui.hidden(csrf) }}
+      <label>Name<input name="name" required maxlength="80"></label>
+      <div class="grid2 tight"><label>Email<input name="email" type="email"></label><label>or mobile<input name="phone" inputmode="tel" placeholder="077 123 4567"></label></div>
+      <label>Role<select name="role">{% for r in ['collector','treasurer','owner'] %}<option value="{{ r }}">{{ ROLE_LABEL[r] }}</option>{% endfor %}</select></label>
+      <button class="btn">{{ ui.icon('plus') }} Add and create password</button>
+    </form>{% endif %}
+  </section>
+  <section class="card">
+    <h2>What each role can do</h2>
+    <dl class="details roles">{% for r in ['collector','treasurer','owner'] %}<dt>{{ ROLE_LABEL[r] }}</dt><dd>{{ ROLE_HELP[r] }}</dd>{% endfor %}
+      <dt>Member</dt><dd>Sees only their own contributions and receipts.</dd></dl>
+  </section>
+</div>
+{% endblock %}
